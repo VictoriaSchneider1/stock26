@@ -31,8 +31,9 @@
 <details><summary>Проект, системный анализ и импорт</summary>{{field('name','Название',pr.name,'text')}}
 <label>Цель<input name=goal value="{{o.goal|default('Снизить затраты на дефицит и хранение')}}"></label>
 <label>CATWOE и корневое определение<textarea rows=4 name=cat>{{o.cat|default('Клиент — покупатель. Исполнитель — закупщик. Заказы преобразуются в план пополнения. Ценность — доступность. Владелец — директор. Ограничения — склад и срок.')}}</textarea></label>
-<label>Участники по Митчеллу · власть, легитимность, срочность<textarea name=people rows=3>{{o.people|default('Директор 1/1/1, закупщик 1/1/0, покупатель 0/1/1')}}</textarea></label><label>Импорт партий с колонкой order<input type=file name=alternatives accept=".csv,.xlsx"></label></details>
+<label>Участники по Митчеллу · власть, легитимность, срочность<textarea name=people rows=3>{{o.people|default(people)}}</textarea></label><label>Корневое определение<textarea name=root>{{o.root|default('Закупщик преобразует историю заказов в план пополнения при заданном риске и ограниченном запасе.')}}</textarea></label>{{field('target','Целевой запас для динамики',o.target|default(140))}}<label>Импорт партий с колонкой order<input type=file name=alternatives accept=".csv,.xlsx"></label></details>
 <div class=actions><button name=op value=solve>Рассчитать и сохранить</button><button name=op value=predict class=quiet>Вернуть модель и настройки</button></div></section></form>
+{% include 'panels.html' %}
 <details><summary>История за 56 дней и интерпретация SHAP</summary><svg viewBox="0 0 560 110" role="img" aria-label="Заказы по дням">{% for y in m.last56 %}{% set h=100*y/([m.last56|max,1]|max) %}<rect fill="#007467" x="{{loop.index0*10}}" y="{{105-h}}" height="{{h}}" width="7"><title>{{y}} шт.</title></rect>{% endfor %}</svg>
 <p>Базовое значение P50 {{m.intercept|round(2)}} шт. Вклады в исходный прогноз до ручных правок и упорядочения квантилей</p>
 <table><tr><th>Признак</th><th>Локально</th><th>Средний модуль</th></tr>{% for key,x in m.shap.items() %}<tr><td>{{key}}</td><td>{{x|round(2)}}</td><td>{{m.importance[key]|round(2)}}</td></tr>{% endfor %}</table></details>

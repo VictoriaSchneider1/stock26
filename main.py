@@ -13,7 +13,7 @@ from sqlalchemy import create_engine,text
 from dotenv import load_dotenv
 from starlette.concurrency import run_in_threadpool
 from calc import mode,solve
-import ml
+import ml, panels as panel_module
 
 load_dotenv()
 db=create_engine(os.environ['DATABASE_URL'],pool_pre_ping=True)
@@ -76,7 +76,7 @@ def home(request:Request,p:int=0,rid:int=0):
             opts=pr.settings
             if opts.get("rid")==run.id:params.update(opts['args'])
             result=solve(history=m['last56'],**params)
-            ctx.update(pr=pr,runs=runs,run=run,m=m,o=opts,a=params,result=result)
+            ctx.update(**panel_module.panels(opts,result,m),pr=pr,runs=runs,run=run,m=m,o=opts,a=params,result=result)
     return tpl.TemplateResponse(request=request,name='index.html',context=ctx,headers={'Cache-Control':'no-store'})
 @app.post('/action')
 async def action(request:Request):
@@ -162,6 +162,7 @@ async def action(request:Request):
         result=solve(history=m['last56'],**args)
         opts=dict(rid=rid,args=args,goal=f.get('goal',''),people=f.get('people',''),cat=f.get('cat',''))
         if op=='predict':opts={**pr.settings,'rid':rid,'args':args}
+        if op=='solve':opts=panel_module.details(f,opts)
         rows("UPDATE projects SET name=:n,settings=CAST(:o AS jsonb) WHERE id=:p",
              n=f.get('name',pr.name)[:80],o=dump(opts),p=p)
         rows("INSERT INTO decisions(rid,inputs,results) VALUES(:r,CAST(:a AS jsonb),CAST(:x AS jsonb))",
@@ -185,11 +186,11 @@ def export(request:Request,p:int,rid:int):
     z=result(request,p,rid)
     data=io.BytesIO()
     with pd.ExcelWriter(data,engine='openpyxl') as writer:
-        pd.DataFrame(z['output']['rows']).to_excel(writer,'Решение',index=False)
-        pd.DataFrame([z['inputs']]).to_excel(writer,'Параметры',index=False)
+        pd.DataFrame(z['output']['rows']).to_excel(writer,sheet_name='Решение',index=False)
+        pd.DataFrame([z['inputs']]).to_excel(writer,sheet_name='Параметры',index=False)
         m=z['model']
         pd.DataFrame([m['boost'],m['base']],index=['CatBoost','Базовая']).assign(
-            run=rid,sha256=m['version']).to_excel(writer,'Модели')
+            run=rid,sha256=m['version']).to_excel(writer,sheet_name='Модели')
     return Response(data.getvalue(),media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition":"attachment; filename=order.xlsx"})
 @app.post('/api/sync')
