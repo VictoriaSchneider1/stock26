@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+models_store/
+.ipynb_checkpoints/
+*.zip
+*.log
+static/runtime/
+*.dump
