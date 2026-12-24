@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: stock
+      POSTGRES_USER: stock
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?create .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U stock -d stock"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://stock:${DB_PASSWORD}@db:5432/stock
+      SECRET_KEY: ${SECRET_KEY:?create .env}
+    volumes:
+      - ./models_store:/project/models_store
+volumes:
+  database:
