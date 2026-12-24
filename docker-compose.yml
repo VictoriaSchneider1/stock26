@@ -12,15 +12,27 @@ services:
       interval: 3s
       timeout: 3s
       retries: 15
-  web:
+  migrate:
     build: .
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://stock:${DB_PASSWORD}@db:5432/stock
+      WEB_ROLE: stock26_web
+      WEB_PASSWORD: ${WEB_PASSWORD:?create .env}
+      INIT_WEB_ROLE: "1"
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m tools.provision"]
+  web:
+    command: ["python","-m","uvicorn","app.main:app","--host","0.0.0.0","--port","8000"]
+    build: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      DATABASE_URL: postgresql+psycopg://stock:${DB_PASSWORD}@db:5432/stock
+      DATABASE_URL: postgresql+psycopg://stock26_web:${WEB_PASSWORD}@db:5432/stock
       SECRET_KEY: ${SECRET_KEY:?create .env}
     volumes:
       - ./models_store:/project/models_store

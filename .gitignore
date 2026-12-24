@@ -6,5 +6,6 @@ models_store/
 .ipynb_checkpoints/
 *.zip
 *.log
-static/runtime/
+app/static/runtime/
 *.dump
+backups/

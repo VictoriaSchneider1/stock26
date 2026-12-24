@@ -1,53 +1,28 @@
-.....................                                                    [100%]
+Python 3.12 • PostgreSQL 16.2 • 24.12.2026
+Миграция на новой базе. WEB_ROLE=stock26_web, TEST_DB=1. Проверены выдача прав и повторный запуск.
+Поля ddl, dele, upd показывают право создать объект в public, удалить пользователя и обновить параметры проекта.
+python -m pytest -q
+Затем pg_dump, pg_restore в отдельную базу и сравнение числа строк в каждой таблице.
+Роль приложения stock26_web подготовлена.
+Роль приложения stock26_web подготовлена.
+{'login': 'stock26_web', 'ddl': False, 'dele': False, 'upd': True}
+.............................                                            [100%]
 =============================== warnings summary ===============================
-../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
-  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+site-packages/anyio/pytest_plugin.py:14
+  site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
   The CallSpec2 alias will be removed in pytest 10.
   Update imports to use CallSpec instead.
   See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
     from _pytest.python import CallSpec2
 
-../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1
-  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+site-packages/fastapi/testclient.py:1
+  site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-21 passed, 2 warnings in 8.91s
-▥　Контур запаса
-d419661f2bb8 · Аналитик
-Выйти
-Мои проекты · 1
-ЗАКАЗ НА 7 ДНЕЙ · С 2018-08-20
-Компьютерные аксессуары
-Скачать XLSX
-Рекомендация SMAA
-120 шт.
-Спрос P10 / P50 / P90
-81 · 120 · 146
-Классический заказ
-120 шт.
-Сравнение партий
-Анализ партий · 1 000 сценариев
-Заказ, шт.	P10, ₽	P50, ₽	P90, ₽	CVaR, ₽	Сожаление, ₽	1-е место
-60	160	6400	10560	
-1366 1366
-1920 1920
-768 768
-390 390
-360 360
-activated
-Заказать 120 шт.
-60 шт. · CVaR 10560 · первое место 0.0%
-80 шт. · CVaR 7360 · первое место 0.0%
-100 шт. · CVaR 4160 · первое место 0.1%
-120 шт. · CVaR 2360 · первое место 99.9%
-140 шт. · CVaR 3160 · первое место 0.0%
-Загрузка Python…
-Failed to load resource: net::ERR_INTERNET_DISCONNECTED
-offline Заказать 100 шт.
-60 шт. · CVaR 7360 · первое место 0.0%
-80 шт. · CVaR 4160 · первое место 0.2%
-100 шт. · CVaR 2360 · первое место 99.8%
-120 шт. · CVaR 3160 · первое место 0.0%
-140 шт. · CVaR 3960 · первое место 0.0%
-sync Параметры отправлены на сервер.
+29 passed, 2 warnings in 11.23s
+Резервная копия backups/20261224T141622060477Z
+Восстановлено users 7
+Восстановлено projects 8
+Восстановлено runs 10
+Восстановлено decisions 4

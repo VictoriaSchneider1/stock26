@@ -1,0 +1,20 @@
+<details><summary>Веса и дополнительные критерии</summary>
+<p>CVaR — средние потери в худших исходах. Сожаление измеряет отставание от лучшей доступной партии. Оба показателя минимизируются.</p>
+<label>Способ определения центрального веса риска<select name=scheme>
+{% for code,title in [('combined','Формула 2.12 · предпочтения, динамика и энтропия'),('manual','Прямой ввод'),('bwm','BWM для двух критериев'),('entropy','Энтропия'),('critic','CRITIC'),('merec','MEREC'),('dematel','DEMATEL для двух критериев')] %}
+<option value="{{code}}" {% if a.scheme==code %}selected{% endif %}>{{title}}</option>{% endfor %}</select></label>
+<div class=grid>{{field('ratio','BWM · от 1 до 9 за риск, от −1 до −9 за сожаление',a.ratio)}}{{field('ab','DEMATEL · риск → сожаление, 0–4',a.influences[0])}}{{field('ba','Сожаление → риск, 0–4',a.influences[1])}}</div>
+<p>У двух критериев DEMATEL даёт равную значимость. Знак отношения BWM задаёт лучший критерий. Для двух критериев достаточно одного сравнения.</p>
+<p>Дополнительные критерии участвуют в SMAA. Для добавления заполните строку и сохраните расчёт. Чтобы удалить критерий, очистите его название. Сумма дополнительных весов меньше 1. Остаток получают риск и сожаление.</p>
+{% for i in range([a.criteria|length+1,13]|min) %}
+{% set c=a.criteria[i] if i<a.criteria|length else {} %}
+<details {% if c %}open{% endif %}><summary>{{c.name|default('Добавить критерий')}}</summary>
+<div class=grid>
+<label>Название<input name="label_{{i}}" maxlength=48 value="{{c.name|default('')}}"></label>
+<label>Единица<input name="unit_{{i}}" value="{{c.unit|default('шт.')}}"></label>
+<label>Вес<input name="weight_{{i}}" type=number step=any min=0 max=1 value="{{c.weight|default(0.1)}}"></label>
+{% for key,label,options in [('direction','Направление',['min','max']),('scale','Шкала',['отношений','интервальная','порядковая']),('source','Источник оценок',['ввод','прогноз','расчёт'])] %}
+<label>{{label}}<select name="{{key}}_{{i}}">{% for opt in options %}<option {% if c[key]==opt %}selected{% endif %}>{{opt}}</option>{% endfor %}</select></label>{% endfor %}</div>
+<label>Оценки через пробел в порядке партий или одноимённая колонка файла<input name="scores_{{i}}" value="{{c.get('values',[])|join(' ')}}"></label></details>
+{% endfor %}
+</details>
