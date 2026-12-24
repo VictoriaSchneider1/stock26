@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import create_engine,text
 from dotenv import load_dotenv
 from starlette.concurrency import run_in_threadpool
-from calc import mode,solve
+from static.decision import solve
 import ml, panels as panel_module
 
 load_dotenv()
@@ -63,7 +63,7 @@ def worker():
 @app.get('/')
 def home(request:Request,p:int=0,rid:int=0):
     s=request.session
-    ctx=dict(csrf=s.setdefault("csrf",secrets.token_urlsafe()),error=s.pop("note",None),mode=mode)
+    ctx=dict(csrf=s.setdefault("csrf",secrets.token_urlsafe()),error=s.pop("note",None))
     if s.get('uid'):
         ps=rows("SELECT * FROM projects WHERE uid=:u ORDER BY id",u=s["uid"])
         ctx['ps']=ps

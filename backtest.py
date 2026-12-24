@@ -1,6 +1,6 @@
 """Ретроспективное сравнение независимых недель, без переноса запасов между испытаниями."""
 import pandas as pd
-from static.reference import solve
+from static.decision import solve
 def compare():
     d=pd.read_csv('data/sales.csv',index_col=0).units
     p=pd.read_csv('data/check.csv',index_col=0)

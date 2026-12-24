@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from static.reference import solve,dynamic
+from static.decision import solve,dynamic
 import pandas as pd
 
 def analyse():

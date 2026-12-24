@@ -1,5 +1,5 @@
 """Экран анализа участников и влияния задержки на остатки."""
-from static.reference import dynamic
+from static.decision import dynamic
 from statistics import mean
 from fastapi import HTTPException
 def stakeholder_rows(notes):

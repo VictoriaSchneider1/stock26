@@ -37,7 +37,7 @@ def clear(e):
     localStorage.removeItem('stock26')
     window.location.reload()
 if x:
-    el('label').textContent=x['name']+' · учебный эталон ИИ. Копия видна в этом браузере.'
+    el('label').textContent=x['name']+' · Копия видна в этом браузере.'
     el('stock').value=str(int(x['args']['stock']))
     el('orders').value=' '.join(str(int(i)) for i in x['args']['orders'])
     el('calc').onclick=create_proxy(run)

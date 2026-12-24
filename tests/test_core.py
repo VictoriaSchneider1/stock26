@@ -1,7 +1,7 @@
 import pandas as pd
 import ml,pytest
-from calc import solve
-from static.reference import dynamic,tail
+from static.decision import solve
+from static.decision import dynamic,tail
 d=pd.read_csv('data/sales.csv')
 def calc(**kw):
     return solve([80,120,150],[60,80,100,120,140],d.units.tail(56).tolist(),**kw)
@@ -32,3 +32,31 @@ def test_fit():
     o,m,p=ml.train(d)
     assert len(p)==84 and len(m)==3 and o['boost']['mae']==pytest.approx(24.67226,abs=.001)
     assert (p.q10<=p.q50).all() and (p.q50<=p.q90).all()
+
+def test_tied_ranks():
+    # Равные затраты при единственном уровне спроса.
+    out = solve([10]*3, [11, 9], [10]*56, stock=0, hold=1, short=1)
+    assert all(r['ranks'] == [0.5, 0.5] for r in out['rows'])
+    assert out['choice'] == 9
+
+def test_rank_columns():
+    for rank in zip(*(r['ranks'] for r in calc()['rows'])):
+        assert sum(rank) == pytest.approx(1.0)
+
+def test_inputs():
+    for q, orders, history in [([20,10,30],[1,2],[1,2]),
+                               ([1,2,3],[4,4],[1,2]),
+                               ([1,2,3],[4,5],[1,-2]),
+                               ([1,2,3],[4,5],[1])]:
+        with pytest.raises(ValueError):
+            solve(q, orders, history)
+    with pytest.raises(ValueError):
+        tail([100,200],[0.2,0.5],0.8)
+
+def test_stock_shift():
+    h = d.units.tail(56).tolist()
+    for stock, expected in [(20,120), (40,100)]:
+        out = solve([81,120,146], [60,80,100,120,140], h, stock=stock)
+        assert out['choice'] == expected
+        assert out['classic'] == expected
+        assert out['safety'] == pytest.approx(30.21681461)
