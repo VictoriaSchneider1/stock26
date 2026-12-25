@@ -1,37 +1,38 @@
 {% extends 'base.html' %}{% block content %}
 {% macro token() %}<input type=hidden name=csrf value="{{csrf}}">{% if pr %}<input type=hidden name=p value="{{pr.id}}"><input type=hidden name=rid value="{{run.id}}">{% endif %}{% endmacro %}
-{% macro field(name,title,value,kind='number') %}<label>{{title}}<input name="{{name}}" type="{{kind}}" value="{{value}}" required {% if kind=='number' %}step="any" min=0{% endif %}></label>{% endmacro %}
-<body><header><div><strong>▥　Контур запаса</strong>{% if ps is defined %}<form class=row method=post action="/action">{{token()}}{{request.session.login}} · {{request.session.role}}<button name=op value=exit>Выйти</button></form>{% endif %}</div></header><main>
+{% macro field(name,title,value,kind='number') %}<label>{{title}}<input name="{{name}}" type="{{kind}}" value="{{value}}" required {% if kind=='number' %}{% if name=='ratio' %}step=1 min=-9 max=9{% elif name in ['ab','ba'] %}step=1 min=0 max=4{% else %}step="any" min=0{% endif %}{% endif %}></label>{% endmacro %}
+<body><header><div><strong>Контур запаса</strong>{% if ps is defined %}<form class=flexline method=post action="/action">{{token()}}{{request.session.login}} · {{request.session.role}}<button name=op value=exit>Выйти</button></form>{% endif %}</div></header><main>
 {% if error %}<p class=error role=alert>{{error}}</p>{% endif %}
 {% if ps is undefined %}<section class=narrow><span class=badge>МАГАЗИН ЭЛЕКТРОНИКИ</span><h1>Планирование закупок</h1>
 <p>Сравните стоимость дефицита и хранения для нескольких партий. При регистрации создаётся пример с данными Olist.</p>
 <form method=post action="/action">{{token()}}<label>Имя пользователя<input required name=login minlength=3 autocomplete=username></label>
 <label>Пароль от 8 символов<input name=password type=password minlength=8 required autocomplete=current-password></label>
 <label>Роль при регистрации<select name=role><option>Аналитик</option><option>ЛПР</option><option>Эксперт</option></select></label>
-<div class=row><button name=op value=login>Войти</button><button class=quiet name=op value=register>Создать аккаунт</button></div></form></section>
+<div class=flexline><button name=op value=login>Войти</button><button class=quiet name=op value=register>Создать аккаунт</button></div></form></section>
 {% else %}
 <details {% if not pr %}open{% endif %}><summary>Мои проекты · {{ps|length}}</summary><nav>{% for x in ps %}<a href="/?p={{x.id}}">{{x.name}}</a>{% endfor %}</nav><form action="/action" method=post>{{token()}}{{field('name','Название нового проекта','','text')}}<button name=op value=new>Создать проект</button></form>
-{% if pr %}<form method=post action="/action" class=row>{{token()}}<button name=op value=copy class=quiet>Копировать текущий</button><details><summary>Удаление</summary><button class=danger name=op value=delete>Удалить текущий проект со всеми данными</button></details></form>{% endif %}</details>
-{% if pr %}<div class=row><div><span class=badge>ЗАКАЗ НА 7 ДНЕЙ · С {{m.forecast}}</span><h1>{{pr.name}}</h1></div><a class=button href="/report/{{pr.id}}?rid={{run.id}}">Скачать XLSX</a></div>
+{% if pr %}<form method=post action="/action" class=flexline>{{token()}}<button name=op value=copy class=quiet>Копировать текущий</button><details><summary>Удаление</summary><button class=danger name=op value=delete>Удалить текущий проект со всеми данными</button></details></form>{% endif %}</details>
+{% if pr %}<div class=flexline><div><span class=badge>ЗАКАЗ НА 7 ДНЕЙ · С {{m.forecast}}</span><h1>{{pr.name}}</h1></div>{% if request.session.role!='Эксперт' %}<a class=button href="/report/{{pr.id}}?rid={{run.id}}">Скачать XLSX</a>{% else %}<small>Эксперт · расчёт без итоговой выгрузки</small>{% endif %}</div>
 {% include 'project_scores.html' %}
 <form method=post enctype="multipart/form-data" action="/action">{{token()}}<section><h2>Условия закупки</h2>
-<div class=grid>{{field('stock','Остаток, шт.',a.stock)}}{{field('hold','Хранение, ₽/шт.',a.hold)}}{{field('short','Дефицит, ₽/шт.',a.short)}}{{field('alpha','Уровень CVaR (0; 1)',a.alpha)}}{{field('w','Приоритет риска [0; 1]',a.w)}}</div>
+<div class=grid>{{field('stock','Остаток, шт.',a.stock)}}{{field('hold','Хранение, руб./шт.',a.hold)}}{{field('short','Дефицит, руб./шт.',a.short)}}{{field('alpha','Уровень CVaR (0; 1)',a.alpha)}}{{field('w','Приоритет риска [0; 1]',a.w)}}</div>
 {{field('orders','Варианты заказа, шт. через пробел',a.orders|join(' '),'text')}}
-<div class=grid>{% for i in [10,50,90] %}{{field('q'+i|string,'P'+i|string+' · прогноз или правка',a.q[loop.index0])}}{% endfor %}</div>
+<div class="row row-cols-1 row-cols-sm-3 gx-3">{% for i in [10,50,90] %}{{field('q'+i|string,'P'+i|string+' · прогноз или правка',a.q[loop.index0])}}{% endfor %}</div>
 {% include 'partials/criteria.html' %}
 <details><summary>Проект, системный анализ и импорт</summary>{{field('name','Название',pr.name,'text')}}
 <label>Цель<input name=goal value="{{o.goal|default('Снизить затраты на дефицит и хранение')}}"></label>
-<label>CATWOE и корневое определение<textarea rows=4 name=cat>{{o.cat|default('Клиент — покупатель. Исполнитель — закупщик. Заказы преобразуются в план пополнения. Ценность — доступность. Владелец — директор. Ограничения — склад и срок.')}}</textarea></label>
+<label>CATWOE<textarea rows=4 name=cat>{{o.cat|default('Клиент — покупатель. Исполнитель — закупщик. Заказы преобразуются в план пополнения. Ценность — доступность. Владелец — директор. Ограничения — склад и срок.')}}</textarea></label>
 <label>Участники по Митчеллу · власть, легитимность, срочность<textarea name=people rows=3>{{o.people|default(people)}}</textarea></label><label>Приоритеты риска по порядку участников, через пробел от 0 до 1. Пустое поле оставляет оценку ЛПР<input name=opinions value="{{o.opinions|default('')}}"></label><label>Корневое определение<textarea name=root>{{o.root|default('Закупщик преобразует историю заказов в план пополнения при заданном риске и ограниченном запасе.')}}</textarea></label>{{field('target','Целевой запас для динамики',o.target|default(140))}}<label>Импорт партий с колонкой order<input type=file name=alternatives accept=".csv,.xlsx"></label></details>
 <div class=actions><button name=op value=solve>Рассчитать и сохранить</button><button name=op value=predict class=quiet>Восстановить квантили модели</button></div></section></form>
 {% include 'panels.html' %}
 <details><summary>История за 56 дней и интерпретация SHAP</summary><svg viewBox="0 0 560 110" role="img" aria-label="Заказы по дням">{% for y in m.last56 %}{% set h=100*y/([m.last56|max,1]|max) %}<rect fill="#007467" x="{{loop.index0*10}}" y="{{105-h}}" height="{{h}}" width="7"><title>{{y}} шт.</title></rect>{% endfor %}</svg>
+<p>Спрос на товар общий для всех партий. Для заказа {{result.choice}} шт. при остатке {{a.stock}} шт. доступно {{result.choice+a.stock}} шт. При медианном спросе {{a.q[1]}} шт. потери составят {% for row in result.rows if row.order==result.choice %}{{row.cost[1]|round(2)}}{% endfor %} руб..</p>
 <p>Базовое значение P50 {{m.intercept|round(2)}} шт. Вклады в исходный прогноз до ручных правок и упорядочения квантилей</p>
 <div class=scroll><table><tr><th>Признак</th><th>Локально</th><th>Средний модуль</th></tr>{% for key,x in m.shap.items() %}<tr><td>{{key}}</td><td>{{x|round(2)}}</td><td>{{m.importance[key]|round(2)}}</td></tr>{% endfor %}</table></div></details>
 <details><summary>Данные и журнал экспериментов</summary>
-<p>MAE показывает среднюю абсолютную ошибку в штуках. Покрытие — доля недель в интервале P10–P90.</p>
+<p>Версия № {{run.id}}. Тест с {{m.test_from}} по {{m.test_to}}. Средняя квантильная потеря CatBoost {{m.boost.loss}}, базовой модели {{m.base.loss}}. Чем меньше, тем лучше.</p><p>MAE показывает среднюю абсолютную ошибку в штуках. Покрытие — доля недель в интервале P10–P90.</p>
 {% if m.quality %}<p>Дней {{m.quality.days}} · пропусков {{m.quality.missing}} · дублей {{m.quality.duplicates}} · дней без заказов {{m.quality.zeros}} · диапазон {{m.quality.minimum}}–{{m.quality.maximum}} · среднее {{m.quality.avg}}</p>{% endif %}
-{% for x in runs %}<p><a href="/?p={{pr.id}}&rid={{x.id}}">№ {{x.id}} · {{x.source}} · {{x.metrics.n}} дней</a> MAE базы {{x.metrics.base.mae}} · MAE CatBoost {{x.metrics.boost.mae}} · глубина {{x.metrics.depth}}</p>{% endfor %}
+{% for x in runs %}<p><a href="/?p={{pr.id}}&rid={{x.id}}">№ {{x.id}} · {{x.source}} · {{x.metrics.n}} дней</a> MAE базы {{x.metrics.base.mae}} · MAE CatBoost {{x.metrics.boost.mae}} · глубина {{x.metrics.depth}} · итераций {{x.metrics.iterations}} · {{x.created.strftime('%d.%m.%Y %H:%M %z')}}</p>{% endfor %}
 {% if request.session.role=='Аналитик' %}<form action="/action" method=post enctype="multipart/form-data">{{token()}}
 <label>CSV или XLSX с date и units, от 540 дней. Без файла используется Olist.<input type=file name=data accept=".csv,.xlsx"></label>
 <label>Источник<input name=source></label><label>Лицензия<input name=license></label><label>Итерации<select name=iterations><option>100</option><option>50</option><option>150</option></select></label><button name=op value=train>Обучить модели</button></form>{% endif %}</details>

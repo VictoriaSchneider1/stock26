@@ -30,6 +30,9 @@ def addrun(pid, d, out, src, lic, artifact=None):
 
 
 def create(uid, name, opts=None):
+    name = name.strip()
+    if not name:
+        raise ValueError("Укажите название проекта.")
     pid = rows(
         "INSERT INTO projects(uid,name,settings) VALUES(:u,:n,CAST(:o AS jsonb)) RETURNING id",
         u=uid,

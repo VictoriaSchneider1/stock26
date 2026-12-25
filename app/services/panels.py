@@ -26,12 +26,12 @@ def panels(opts, result, m):
                 r["ranks"],
             ]
         )
-    return dict(
-        actors=stakeholder_rows(opts.get("people", people)),
-        points=z,
-        ranks=scores,
-        people=people,
-    )
+    return {
+        "actors": stakeholder_rows(opts.get("people", people)),
+        "points": z,
+        "ranks": scores,
+        "people": people,
+    }
 
 
 def details(f, opts):

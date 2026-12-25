@@ -1,5 +1,6 @@
-from alembic import op
 from pathlib import Path
+
+from alembic import op
 
 revision = "v1"
 down_revision = None

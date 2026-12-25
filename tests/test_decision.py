@@ -108,16 +108,16 @@ def test_methods():
 
 
 def test_scores():
-    item = dict(
-        name="Срок",
-        unit="дни",
-        direction="min",
-        scale="отношений",
-        source="ввод",
-        weight=0.95,
-        orders=[60, 80, 100, 120, 140],
-        values=[1, 5, 6, 7, 8],
-    )
+    item = {
+        "name": "Срок",
+        "unit": "дни",
+        "direction": "min",
+        "scale": "отношений",
+        "source": "ввод",
+        "weight": 0.95,
+        "orders": [60, 80, 100, 120, 140],
+        "values": [1, 5, 6, 7, 8],
+    }
     assert calc(criteria=[item])["choice"] == 60
     item["direction"] = "max"
     assert calc(criteria=[item])["choice"] == 140
@@ -147,3 +147,21 @@ def test_reference_cases():
     for q, expected in [([81, 120, 146], 99.9), ([76, 111, 135], 51.5)]:
         r = solve(q, [60, 80, 100, 120, 140], x["last56"])
         assert r["rows"][3]["first"] == pytest.approx(expected, abs=0.001)
+
+
+def test_network():
+    from decision.weights import influence
+
+    assert influence([2, 1]) == pytest.approx((0.5, 5, 1))
+    assert influence([0, 0]) == pytest.approx((0.5, 0, 0))
+    assert influence([4, 4])[2] == 0
+    with pytest.raises(ValueError):
+        calc(influences=[5, 0])
+
+
+def test_fuzzy():
+    mid = (3 / 4 + 4 / 5 + 5 / 6) / 3
+    assert calc(scheme="fuzzy", ratio=4)["weight"] == pytest.approx(mid)
+    assert calc(scheme="fuzzy", ratio=-4)["weight"] == pytest.approx(1 - mid)
+    with pytest.raises(ValueError):
+        calc(scheme="bwm", ratio=0)

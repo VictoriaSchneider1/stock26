@@ -36,6 +36,10 @@ def get_model(depth, a, it):
 
 
 def evaluate(train, test, depth, it):
+    if train.target.nunique() < 2 or not (train[F].nunique() > 1).any():
+        raise ValueError(
+            "Недостаточно вариации недельного спроса в обучающем отрезке. Измените ряд."
+        )
     models = [get_model(depth, a, it).fit(train[F], train.target) for a in Q]
     return models, quantiles(models, test)
 
@@ -70,30 +74,30 @@ def train(d: pd.DataFrame, it: int = 100) -> tuple[dict, list, pd.DataFrame]:
     pred = te[["target"]].copy()
     pred[["q10", "q50", "q90"]] = pr
     pred["baseline"] = naive(te)[:, 1]
-    out = dict(
-        version=hashlib.sha256(
+    out = {
+        "version": hashlib.sha256(
             raw.to_csv(index=False, lineterminator="\n").encode()
         ).hexdigest(),
-        depth=depth,
-        iterations=it,
-        seed=26,
-        n=len(raw),
-        train=len(tr),
-        start=str(tr.index[0].date()),
-        end=str(tr.index[-1].date()),
-        test_from=str(te.index[0].date()),
-        test_to=str(te.index[-1].date()),
-        forecast=str(nxt.index[0].date()),
-        quantiles=q,
-        baseline=naive(nxt)[0].tolist(),
-        base=scores(te.target, naive(te)),
-        boost=scores(te.target, pr),
-        cv=cv,
-        importance=dict(
+        "depth": depth,
+        "iterations": it,
+        "seed": 26,
+        "n": len(raw),
+        "train": len(tr),
+        "start": str(tr.index[0].date()),
+        "end": str(tr.index[-1].date()),
+        "test_from": str(te.index[0].date()),
+        "test_to": str(te.index[-1].date()),
+        "forecast": str(nxt.index[0].date()),
+        "quantiles": q,
+        "baseline": naive(nxt)[0].tolist(),
+        "base": scores(te.target, naive(te)),
+        "boost": scores(te.target, pr),
+        "cv": cv,
+        "importance": dict(
             zip(LABELS, np.abs(shap(models, te)[:, :-1]).mean(axis=0).tolist())
         ),
-        shap=dict(zip(LABELS, local[:-1].tolist())),
-        intercept=float(local[-1]),
-        last56=raw.units.tail(56).tolist(),
-    )
+        "shap": dict(zip(LABELS, local[:-1].tolist())),
+        "intercept": float(local[-1]),
+        "last56": raw.units.tail(56).tolist(),
+    }
     return out, models, pred

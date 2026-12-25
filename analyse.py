@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
-from decision import solve, dynamic
+
 import pandas as pd
+
+from decision import dynamic, solve
 
 
 def analyse():

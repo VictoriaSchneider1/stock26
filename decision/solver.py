@@ -37,27 +37,27 @@ def solve(
     rows = []
     for i, order in enumerate(orders):
         rows.append(
-            dict(
-                order=order,
-                cost=matrix[i],
-                cvar=risk[i],
-                regret=expected[i],
-                first=100 * ranks[i][0],
-                ranks=ranks[i],
-            )
+            {
+                "order": order,
+                "cost": matrix[i],
+                "cvar": risk[i],
+                "regret": expected[i],
+                "first": 100 * ranks[i][0],
+                "ranks": ranks[i],
+            }
         )
     # При равенстве частоты и сожаления выбираем меньшую партию.
     winner = min(rows, key=lambda r: (-r["first"], r["regret"], r["order"]))
-    return dict(
-        rows=rows,
-        choice=winner["order"],
-        classic=max(0, target - stock),
-        safety=safety,
-        stress=stress,
-        weight=weight,
-        obj=obj,
-        subj=subj,
-        scheme=scheme,
-        extra_share=share,
-        path=path,
-    )
+    return {
+        "rows": rows,
+        "choice": winner["order"],
+        "classic": max(0, target - stock),
+        "safety": safety,
+        "stress": stress,
+        "weight": weight,
+        "obj": obj,
+        "subj": subj,
+        "scheme": scheme,
+        "extra_share": share,
+        "path": path,
+    }

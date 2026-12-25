@@ -12,7 +12,7 @@ def validate(q, orders, history, stock, hold, short, alpha, w, n) -> None:
         raise ValueError("Соблюдайте порядок P10 ≤ P50 ≤ P90.")
     if len(set(orders)) != len(orders):
         raise ValueError("Объёмы поставок не должны повторяться.")
-    if any(v != int(v) for v in [*orders, stock, *history]):
+    if any(v != int(v) for v in [*q, *orders, stock, *history]):
         raise ValueError("Используйте целые количества товара.")
     if not (0 < alpha < 1 and 0 <= w <= 1 and min(short, hold) > 0):
         raise ValueError("Проверьте уровень риска, вес и ставки.")

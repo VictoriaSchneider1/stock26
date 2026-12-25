@@ -1,6 +1,6 @@
 from sqlalchemy import text
 
-from app.db import db, dump
+from app.db import db, dump, rows
 from decision import solve
 from decision.structure import expert_weight
 
@@ -9,25 +9,35 @@ from .forecast import read_file
 
 
 def parameters(m: dict) -> dict:
-    return dict(
-        q=[round(t) for t in m["quantiles"]],
-        orders=[60, 80, 100, 120, 140],
-        stock=20,
-        hold=40,
-        short=160,
-        alpha=0.8,
-        w=0.5,
-        scheme="combined",
-        ratio=1,
-        influences=[2, 1],
-        criteria=[],
-    )
+    return {
+        "q": [round(t) for t in m["quantiles"]],
+        "orders": [60, 80, 100, 120, 140],
+        "stock": 20,
+        "hold": 40,
+        "short": 160,
+        "alpha": 0.8,
+        "w": 0.5,
+        "scheme": "combined",
+        "ratio": 1,
+        "influences": [2, 1],
+        "criteria": [],
+    }
 
 
 def current(pr, run):
     a = parameters(run.metrics)
     if pr.settings.get("rid") == run.id:
         a.update(pr.settings["args"])
+    else:
+        # Вернуть сценарий выбранного запуска, не смешивая ручные квантили моделей.
+        saved = rows(
+            "SELECT inputs FROM decisions WHERE rid=:r ORDER BY id DESC LIMIT 1",
+            r=run.id,
+        )
+        if saved:
+            a.update(saved[0].inputs)
+        elif pr.settings.get("args"):
+            a.update({k: v for k, v in pr.settings["args"].items() if k != "q"})
     return a
 
 
@@ -59,7 +69,10 @@ def parse(f, rid: int):
     args["orders"] = orders
     criteria = []
     for i in range(13):
-        field = lambda k: f.get(f"{k}_{i}", "").strip()
+
+        def field(k, i=i):
+            return f.get(f"{k}_{i}", "").strip()
+
         if not field("label"):
             continue
         name = field("label")
@@ -69,26 +82,26 @@ def parse(f, rid: int):
             else field("scores").split()
         )
         criteria.append(
-            dict(
-                name=name,
-                unit=field("unit"),
-                direction=field("direction"),
-                scale=field("scale"),
-                source=field("source"),
-                weight=float(field("weight")),
-                orders=orders,
-                values=list(map(float, vals)),
-            )
+            {
+                "name": name,
+                "unit": field("unit"),
+                "direction": field("direction"),
+                "scale": field("scale"),
+                "source": field("source"),
+                "weight": float(field("weight")),
+                "orders": orders,
+                "values": list(map(float, vals)),
+            }
         )
     args["criteria"] = criteria
-    opts = dict(
-        rid=rid,
-        args=args,
-        goal=f.get("goal", ""),
-        people=f.get("people", ""),
-        cat=f.get("cat", ""),
-        opinions=f.get("opinions", "").strip(),
-    )
+    opts = {
+        "rid": rid,
+        "args": args,
+        "goal": f.get("goal", ""),
+        "people": f.get("people", ""),
+        "cat": f.get("cat", ""),
+        "opinions": f.get("opinions", "").strip(),
+    }
     if opts["opinions"]:
         args["w"] = expert_weight(opts["people"], opts["opinions"])
     return panels.details(f, opts)
@@ -101,17 +114,20 @@ def calculate(m: dict, args: dict):
 
 
 def store(pr, run, opts, name: str) -> dict:
+    name = name.strip()
+    if not name:
+        raise ValueError("Укажите название проекта.")
     args = opts["args"]
     res = calculate(run.metrics, args)
     with db.begin() as conn:
         conn.execute(
             text("UPDATE projects SET name=:n,settings=CAST(:o AS jsonb) WHERE id=:p"),
-            dict(n=name, o=dump(opts), p=pr.id),
+            {"n": name, "o": dump(opts), "p": pr.id},
         )
         conn.execute(
             text(
                 "INSERT INTO decisions(rid,inputs,results) VALUES(:r,CAST(:a AS jsonb),CAST(:x AS jsonb))"
             ),
-            dict(r=run.id, a=dump(args), x=dump(res)),
+            {"r": run.id, "a": dump(args), "x": dump(res)},
         )
     return res

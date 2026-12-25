@@ -5,7 +5,7 @@ import os
 import shutil
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -15,7 +15,7 @@ from sqlalchemy.engine import make_url
 def backup():
     load_dotenv()
     url = make_url(os.environ["DATABASE_URL"])
-    folder = Path("backups") / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    folder = Path("backups") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     folder.mkdir(parents=True, mode=0o700)
     tmp = folder / "stock.dump.part"
     subprocess.run(

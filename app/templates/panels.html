@@ -2,11 +2,23 @@
 <p>Для каждого заказа показаны места по двум критериям и доля принятия каждого ранга по SMAA. Чем меньше потери, тем лучше.</p>
 <div class=scroll><table><tr><th>Партия</th><th>CVaR</th><th>Сожаление</th>{% for i in ranks %}<th>№ {{loop.index}}</th>{% endfor %}</tr>
 {% for t,c,g,probs in ranks %}<tr><td>{{t|int}}</td><td>{{c}}</td><td>{{g}}</td>{% for val in probs %}<td>{{(val*100)|round(1)}}%</td>{% endfor %}</tr>{% endfor %}</table></div>
-<p>Режим {{result.scheme}} · приоритет {{a.w}} · объективная оценка {{result.obj|round(3)}} · неудовлетворённый спрос {{(result.stress*100)|round(2)}}%. Оба критерия измерены в рублях и минимизируются.</p></details>
+<p>Режим {{result.scheme}} · приоритет {{a.w}} · вес по {{ {"critic":"CRITIC","merec":"MEREC"}.get(result.scheme,"энтропии") }} {{result.obj|round(3)}} · неудовлетворённый спрос {{(result.stress*100)|round(2)}}%. Оба критерия измерены в рублях и минимизируются.</p></details>
 <details><summary>Системная динамика и участники</summary>
 <p>Остатки за 56 дней для целевого уровня {{o.target|default(140)}} шт. Изменить уровень для сравнения можно в настройках проекта. В комбинированном режиме вес учитывает классическую цель и срок 7 дней.</p>
 {% for lag,lost,avg,series in points %}<p>Поставка через {{lag}} дн. · дефицит {{lost}} шт. · средний остаток {{avg}} шт.</p>
 <svg viewBox="0 0 560 70" role="img" aria-label="Остатки при задержке {{lag}} дней"><polyline stroke="#006657" stroke-width="2" fill="none" points="{% for v in series %}{{loop.index0*10}},{{68-65*v/(o.target|default(140))}} {% endfor %}"/></svg>{% endfor %}
+<h2>Влияние критериев по DEMATEL</h2>
+{% set wgt, prominence, net = network %}
+<p>У обоих критериев значимость D + R равна {{prominence|round(3)}}. Чистое влияние D − R показывает направление связи. Положительное значение соответствует источнику влияния.</p>
+<svg viewBox="0 0 330 110" role="img" aria-label="Чистое влияние риска {{net|round(3)}}, сожаления {{(-net)|round(3)}}">
+<path d="M214 5V85 M110 85H318" stroke="#415f66"/>
+{% for label,y in [('CVaR',net),('Сожаление',-net)] %}
+{% set end=214+98*y/([net|abs,1]|max) %}
+<text x="0" y="{{loop.index*37-11}}" fill="#123846">{{label}}</text>
+<path d="M214 {{loop.index*37-16}} H{{end}}" stroke="#006657" stroke-width="8"/>
+<circle cx="{{end}}" cy="{{loop.index*37-16}}" r="5" fill="#123846"/>{% endfor %}
+<text x="110" y="102">−</text><text x="209" y="102">0</text><text x="305" y="102">+</text></svg>
+<p>CVaR {{net|round(3)}} · Сожаление {{(-net)|round(3)}}. {% if a.influences[0]==a.influences[1] %}Для равных связей делитель увеличен на единицу, чтобы матрица была обратима.{% endif %}</p>
 <h2>Реестр по Митчеллу</h2><div class=scroll><table><tr><th>Участник</th><th>В / Л / С</th><th>Класс</th><th>Вес</th></tr>
 {% for who,bits,role,share in actors %}<tr><td>{{who}}</td><td>{{bits}}</td><td>{{role}}</td><td>{{share}}%</td></tr>{% endfor %}</table></div>
 <p>Доли получены нормированием числа атрибутов. Если введены приоритеты участников, их среднее взвешивается по числу атрибутов.</p></details>

@@ -42,9 +42,39 @@ if window.location.hash:
     window.history.replaceState(None, "", "/static/offline.html")
 
 
-async def sync(event=None):
+pending = asyncio.Lock()
+blocked = set()
+
+
+async def sync(event=None, *, retry=False):
+    async with pending:
+        if not retry:
+            blocked.clear()
+        await transmit()
+
+
+async def retry_pending():
+    # Некоторые браузеры не посылают событие online при смене сети.
+    delay = 3
+    while True:
+        await asyncio.sleep(delay)
+        if any(x.get("dirty") and key not in blocked for key, x in copies.items()):
+            await sync(retry=True)
+            delay = min(30, 2 * delay)
+        else:
+            delay = 3
+
+
+async def manual(event=None):
+    if not any(x.get("dirty") for x in copies.values()):
+        el("sync").textContent = "Нет изменений для отправки."
+        return
+    await sync()
+
+
+async def transmit():
     for item in list(copies.values()):
-        if not item.get("dirty"):
+        if not item.get("dirty") or key_of(item) in blocked:
             continue
         revision = json.dumps(item)
         try:
@@ -59,16 +89,23 @@ async def sync(event=None):
                 keep()
                 if copies.get(select.value) is item:
                     el("sync").textContent = "Параметры отправлены на сервер."
-            elif copies.get(select.value) is item:
+            elif 400 <= r.status < 500:
+                blocked.add(key_of(item))
+                if copies.get(select.value) is not item:
+                    continue
                 el(
                     "sync"
                 ).textContent = "Копия сохранена. Проверьте аккаунт и доступ к проекту."
-        except Exception:
+            elif not r.ok and copies.get(select.value) is item:
+                el(
+                    "sync"
+                ).textContent = "Сервер недоступен. Повторим отправку автоматически."
+        except Exception:  # noqa: BLE001 — Pyodide возвращает и сетевые ошибки JS.
             if copies.get(select.value) is item:
                 el(
                     "sync"
                 ).textContent = (
-                    "Изменения на устройстве. При подключении откройте эту страницу."
+                    "Изменения на устройстве. Повторим отправку, пока страница открыта."
                 )
 
 
@@ -84,8 +121,7 @@ async def run(event=None):
             + str(res["choice"])
             + " шт.\n"
             + "\n".join(
-                "%d шт. · CVaR %.0f · первое место %.1f%%"
-                % (v["order"], v["cvar"], v["first"])
+                f"{v['order']:.0f} шт. · CVaR {v['cvar']:.0f} · первое место {v['first']:.1f}%"
                 for v in res["rows"]
             )
         )
@@ -124,6 +160,8 @@ if copies:
     select.onchange = create_proxy(show)
     el("calc").onclick = create_proxy(run)
     el("remove").onclick = create_proxy(clear)
+    el("send").onclick = create_proxy(manual)
+    asyncio.ensure_future(retry_pending())
     window.addEventListener("online", create_proxy(sync))
     asyncio.ensure_future(show())
 else:

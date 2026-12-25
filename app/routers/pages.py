@@ -10,6 +10,7 @@ from app.models import RunSummary
 from app.services.calculation import calculate, current
 from app.services.panels import panels
 from app.services.projects import project
+from decision.weights import influence
 
 tpl = Jinja2Templates(directory=TEMPLATES)
 router = APIRouter()
@@ -27,9 +28,10 @@ def worker():
 @router.get("/")
 def home(request: Request, p: int = 0, rid: int = 0):
     s = request.session
-    ctx = dict(
-        csrf=s.setdefault("csrf", secrets.token_urlsafe()), error=s.pop("note", None)
-    )
+    ctx = {
+        "csrf": s.setdefault("csrf", secrets.token_urlsafe()),
+        "error": s.pop("note", None),
+    }
     if s.get("uid"):
         ps = rows("SELECT * FROM projects WHERE uid=:u ORDER BY id", u=s["uid"])
         ctx["ps"] = ps
@@ -40,7 +42,8 @@ def home(request: Request, p: int = 0, rid: int = 0):
                 p=pr.id,
             )
             runs = [RunSummary(**row) for row in runs]
-            run = next((i for i in runs if i.id == rid), runs[0])
+            selected = rid or pr.settings.get("rid")
+            run = next((i for i in runs if i.id == selected), runs[0])
             m = run.metrics
             params = current(pr, run)
             opts = pr.settings
@@ -55,6 +58,7 @@ def home(request: Request, p: int = 0, rid: int = 0):
                 o=opts,
                 a=params,
                 result=result,
+                network=influence(params["influences"]),
             )
     return tpl.TemplateResponse(
         request=request,

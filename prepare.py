@@ -1,6 +1,8 @@
 """python prepare.py путь/к/olist.zip  (из корня проекта)"""
 
-import sys, zipfile
+import sys
+import zipfile
+
 import pandas as pd
 
 

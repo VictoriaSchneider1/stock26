@@ -1,9 +1,10 @@
+import itertools
 from random import Random
 
 SEED = 26
 LEVELS = (0.1, 0.5, 0.9)
 # Границы задаются серединами соседних вероятностных уровней.
-left, right = (round((x + y) / 2, 8) for x, y in zip(LEVELS, LEVELS[1:]))
+left, right = (round((x + y) / 2, 8) for x, y in itertools.pairwise(LEVELS))
 MASS = (left, round(right - left, 8), round(1 - right, 8))
 
 

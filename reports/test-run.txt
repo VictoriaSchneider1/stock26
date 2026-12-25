@@ -1,28 +1,56 @@
-Python 3.12 • PostgreSQL 16.2 • 24.12.2026
-Миграция на новой базе. WEB_ROLE=stock26_web, TEST_DB=1. Проверены выдача прав и повторный запуск.
-Поля ddl, dele, upd показывают право создать объект в public, удалить пользователя и обновить параметры проекта.
-python -m pytest -q
-Затем pg_dump, pg_restore в отдельную базу и сравнение числа строк в каждой таблице.
-Роль приложения stock26_web подготовлена.
-Роль приложения stock26_web подготовлена.
+Испытания 25.12.2026. Python 3.12 и PostgreSQL 16.2. Изолированная база, Alembic upgrade head, повторный запуск tools.provision, роль stock26_web, TEST_DB=1.
+python -m pytest -q -p no:cacheprovider
+
+test_api.py::test_access
+test_api.py::test_export
+test_api.py::test_roles
+test_api.py::test_run
+test_api.py::test_excel
+test_api.py::test_versions
+test_api.py::test_permissions
+test_api.py::test_history
+test_api.py::test_csv
+test_decision.py::test_partial_tail
+test_decision.py::test_risk
+test_decision.py::test_regret
+test_decision.py::test_ranks
+test_decision.py::test_winner
+test_decision.py::test_level
+test_decision.py::test_balance
+test_decision.py::test_determinism
+test_decision.py::test_equal_costs
+test_decision.py::test_tied_ranks
+test_decision.py::test_rank_columns
+test_decision.py::test_inputs
+test_decision.py::test_stock_shift
+test_decision.py::test_product
+test_decision.py::test_methods
+test_decision.py::test_scores
+test_decision.py::test_experts
+test_decision.py::test_bundle
+test_decision.py::test_reference_cases
+test_decision.py::test_network
+test_decision.py::test_fuzzy
+test_ml.py::test_missing_day
+test_ml.py::test_nonnegative
+test_ml.py::test_lag
+test_ml.py::test_fit
+test_ml.py::test_bad_rows
+test_ml.py::test_constant_window
+
+36 passed, 2 warnings in 24.99s
+
+Предупреждения о совместимости
+1. AnyIO использует старое имя CallSpec2 в pytest.
+2. Starlette TestClient предупреждает о переходе с httpx на httpx2.
+
+Права и восстановление разовой копии
+Проверены принадлежность роли, запрет CREATE в public, запрет удаления пользователей, разрешение на обновление настроек. После pg_restore в отдельную базу сверены все строки. Файлы моделей совпали с копиями. Полный интервал в 24 часа не наблюдался.
 {'login': 'stock26_web', 'ddl': False, 'dele': False, 'upd': True}
-.............................                                            [100%]
-=============================== warnings summary ===============================
-site-packages/anyio/pytest_plugin.py:14
-  site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
-  The CallSpec2 alias will be removed in pytest 10.
-  Update imports to use CallSpec instead.
-  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
-    from _pytest.python import CallSpec2
+users 12 строк, полное совпадение
+projects 13 строк, полное совпадение
+runs 16 строк, полное совпадение
+decisions 8 строк, полное совпадение
 
-site-packages/fastapi/testclient.py:1
-  site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-    from starlette.testclient import TestClient as TestClient  # noqa
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-29 passed, 2 warnings in 11.23s
-Резервная копия backups/20261224T141622060477Z
-Восстановлено users 7
-Восстановлено projects 8
-Восстановлено runs 10
-Восстановлено decisions 4
+Повторение эксперимента
+Файл sales.csv повторно получен из исходного архива Olist. Содержимое совпало побайтно. Ячейки кода блокнота выполнены последовательно, метрики совпали с data/run.json, 12 строк недельных результатов совпали с data/weeks.csv.

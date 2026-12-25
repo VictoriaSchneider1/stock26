@@ -1,7 +1,11 @@
 """Восстановление локальных ресурсов при чистом клонировании проекта."""
 
+import hashlib
+import json
+import urllib.request
 from pathlib import Path
-import hashlib, json, urllib.request
+
+from tools.build_pwa import build
 
 folder = Path("app/static/runtime")
 folder.mkdir(exist_ok=True)
@@ -17,6 +21,5 @@ for name, digest in json.loads(Path("runtime.json").read_text()).items():
         raise ValueError(name)
     path.write_bytes(content)
 
-from tools.build_pwa import build
 
 build()

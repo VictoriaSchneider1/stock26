@@ -1,8 +1,8 @@
 <div class=three><section class=primary><small>Рекомендация SMAA</small><b class=big>{{result.choice|int}} шт.</b></section>
 <section><small>Спрос P10 / P50 / P90</small><b class=big>{{a.q|join(' · ')}}</b></section>
 <section><small>Классический заказ</small><b class=big>{{result.classic|int}} шт.</b></section></div>
-<section><div class=row><h2>Сравнение партий</h2><small>1 000 испытаний SMAA</small></div>
-<div class=scroll><table><thead><tr>{% for t in ['Заказ, шт.','P10, ₽','P50, ₽','P90, ₽','CVaR, ₽','Сожаление, ₽','1-е место'] %}<th>{{t}}</th>{% endfor %}</tr></thead><tbody>
+<section><div class=flexline><h2>Сравнение партий</h2><small>1 000 испытаний SMAA</small></div>
+<div class=scroll><table><thead><tr>{% for t in ['Заказ, шт.','P10, руб.','P50, руб.','P90, руб.','CVaR, руб.','Сожаление, руб.','1-е место'] %}<th>{{t}}</th>{% endfor %}</tr></thead><tbody>
 {% for row in result.rows %}<tr {% if row.order==result.choice %}class=win{% endif %}><td>{{row.order|int}}</td>{% for v in row.cost+[row.cvar,row.regret] %}<td>{{v|round(2)}}</td>{% endfor %}<td>{{row.first|round(1)}}%<div class=bar style="width:{{row.first|round(1)}}%"></div></td></tr>{% endfor %}</tbody></table></div>
-<p>Страховой запас {{result.safety|round(1)}} шт. Вес риска {{result.weight|round(3)}}. Доля первых мест относится к модели сценариев, а не к вероятности отсутствия дефицита.</p>
+<p>Остаток {{a.stock|int}} шт. Страховой запас {{result.safety|round(1)}} шт. Вес риска {{result.weight|round(3)}}. Доля первых мест относится к модели сценариев, а не к вероятности отсутствия дефицита.</p>
 <small>Источник · {{run.source}} · запуск № {{run.id}} · {% if result.adjusted %}квантили исправлены вручную{% else %}прогноз CatBoost{% endif %} · покрытие P10–P90 {{(100*m.boost.cover)|round(1)}}%</small></section>

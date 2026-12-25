@@ -45,15 +45,25 @@ def objective(risk, regret, mode: str) -> float:
     return proportion(entropy(risk), entropy(regret))
 
 
-def dematel(pair) -> float:
+def influence(pair) -> tuple[float, float, float]:
     # Две встречные дуги, нормировка с запасом для сходимости.
-    if len(pair) != 2 or any(v not in range(5) for v in pair):
+    if (
+        not isinstance(pair, (list, tuple))
+        or len(pair) != 2
+        or any(type(v) is not int or v not in range(5) for v in pair)
+    ):
         raise ValueError("Влияния DEMATEL задаются целыми от 0 до 4.")
-    a, b = (v / 5 for v in pair)
+    # Если обе дуги равны, деление на максимум дало бы вырожденную I-X.
+    scale = max(pair) if pair[0] != pair[1] else max(pair) + 1
+    a, b = (v / scale for v in pair)
     den = 1 - a * b
     t = [[a * b / den, a / den], [b / den, a * b / den]]
     prominence = [sum(t[i]) + sum(row[i] for row in t) for i in range(2)]
-    return proportion(*prominence)
+    return proportion(*prominence), prominence[0], t[0][1] - t[1][0]
+
+
+def dematel(pair) -> float:
+    return influence(pair)[0]
 
 
 def weights(
@@ -63,23 +73,30 @@ def weights(
         "combined",
         "manual",
         "bwm",
+        "fuzzy",
         "entropy",
         "critic",
         "merec",
         "dematel",
     ):
         raise ValueError("Неизвестный способ взвешивания.")
+    if type(ratio) is not int or not 1 <= abs(ratio) <= 9:
+        raise ValueError("Укажите для BWM целое число от −9 до −1 или от 1 до 9.")
+    network = dematel(influences)
     obj = objective(risk, regret, scheme)
     subj = (w + (1 + stress) / 2) / 2
     if scheme == "manual":
         weight = w
-    elif scheme == "bwm":
+    elif scheme in ("bwm", "fuzzy"):
         # В паре критериев BWM имеет точное решение с нулевой невязкой.
-        if ratio not in range(1, 10) and ratio not in range(-9, 0):
-            raise ValueError("Задайте целое отношение BWM от 1 до 9 со знаком.")
-        weight = (ratio if ratio > 0 else 1) / (1 + abs(ratio))
+        r = abs(ratio)
+        # Для двух критериев при каждом отношении r веса равны r/(1+r) и 1/(1+r).
+        # В нечёткой версии берём центроид треугольного приближения веса.
+        levels = [r - 1, r, min(9, r + 1)] if scheme == "fuzzy" and r > 1 else [r]
+        best = sum(x / (1 + x) for x in levels) / len(levels)
+        weight = best if ratio > 0 else 1 - best
     elif scheme == "dematel":
-        weight = dematel(influences)
+        weight = network
     elif scheme == "combined":
         weight = proportion(subj * obj, (1 - subj) * (1 - obj))
     else:
@@ -114,6 +131,6 @@ def additional(criteria: list, orders: list) -> tuple[list, float]:
         sign = 1 if c["direction"] == "min" else -1
         for i, x in enumerate(normalize([sign * x for x in v])):
             effect[i] += x * c["weight"]
-    if share >= 1:
+    if share >= 1 - 1e-12:
         raise ValueError("Сумма дополнительных весов должна быть меньше 1.")
     return effect, share

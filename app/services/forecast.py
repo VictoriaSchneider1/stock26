@@ -30,7 +30,7 @@ def fit(p: int, f) -> int:
             raise ValueError("Заполните источник и лицензию.")
     else:
         d = pd.read_csv(ROOT / "data/sales.csv")
-    if not set(["date", "units"]).issubset(d.columns):
+    if not {"date", "units"}.issubset(d.columns):
         raise ValueError("Требуются колонки date и units.")
     d = clean(d)
     if not d.units.nunique() > 1:

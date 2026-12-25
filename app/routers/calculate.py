@@ -26,11 +26,14 @@ def result(request: Request, p: int, rid: int):
     pr = project(require(request), p)
     run = run_for(p, rid)
     a = current(pr, run)
-    return dict(model=run.metrics, inputs=a, output=calculate(run.metrics, a))
+    return {"model": run.metrics, "inputs": a, "output": calculate(run.metrics, a)}
 
 
 @router.get("/report/{p}")
 def export(request: Request, p: int, rid: int):
+    require(request)
+    if request.session.get("role") == "Эксперт":
+        raise HTTPException(403, "Итоговый отчёт доступен аналитику и ЛПР.")
     return export_result(result(request, p, rid), rid)
 
 
@@ -41,9 +44,15 @@ def sync(request: Request, x: Snapshot):
     pr = project(x.uid, x.p)
     run = run_for(x.p, x.rid)
     defaults = parameters(run.metrics)
-    if set(x.args) - set(defaults) or not set(
-        ("orders", "q", "stock", "hold", "short", "alpha", "w")
-    ) <= set(x.args):
+    if set(x.args) - set(defaults) or not {
+        "orders",
+        "q",
+        "stock",
+        "hold",
+        "short",
+        "alpha",
+        "w",
+    } <= set(x.args):
         raise HTTPException(422)
     try:
         res = store(

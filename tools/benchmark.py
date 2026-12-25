@@ -31,19 +31,21 @@ if __name__ == "__main__":
     for m, k in ((10, 15), (15, 10)):
         orders = list(range(20, 20 + 10 * m, 10))
         cs = [
-            dict(
-                name=f"К{i}",
-                unit="балл",
-                scale="интервальная",
-                source="ввод",
-                direction="min",
-                weight=0.02,
-                orders=orders,
-                values=[(x + i) % 7 for x in orders],
-            )
+            {
+                "name": f"К{i}",
+                "unit": "балл",
+                "scale": "интервальная",
+                "source": "ввод",
+                "direction": "min",
+                "weight": 0.02,
+                "orders": orders,
+                "values": [(x + i) % 7 for x in orders],
+            }
             for i in range(k - 2)
         ]
         measure(
             f"{m} партий, {k} критериев, 1000 испытаний",
-            lambda: solve([81, 120, 146], orders, history, criteria=cs),
+            lambda orders=orders, cs=cs: solve(
+                [81, 120, 146], orders, history, criteria=cs
+            ),
         )

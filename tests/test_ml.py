@@ -31,3 +31,15 @@ def test_fit():
         and o["boost"]["mae"] == pytest.approx(24.67226, abs=0.001)
     )
     assert (p.q10 <= p.q50).all() and (p.q50 <= p.q90).all()
+
+
+def test_bad_rows():
+    with pytest.raises(ValueError, match="повторяются"):
+        ml.clean(pd.concat([d, d.iloc[:1]]))
+    with pytest.raises(ValueError, match="формат"):
+        ml.clean(d.assign(date="ошибка"))
+
+
+def test_constant_window():
+    with pytest.raises(ValueError, match="вариации"):
+        ml.train(d.assign(units=[10] * (len(d) - 1) + [12]))
